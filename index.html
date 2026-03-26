@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Restaurant Reviews</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+ 
+<h1>🍽️ Restaurant Plattform</h1>
+ 
+<h2>Neues Restaurant hinzufügen</h2>
+<input id="name" placeholder="Name">
+<input id="city" placeholder="Stadt">
+<input id="website" placeholder="Website (optional)">
+<input id="opening" placeholder="Öffnungszeiten (optional)">
+<button onclick="addRestaurant()">Hinzufügen</button>
+ 
+<hr>
+ 
+<div id="list"></div>
+ 
+<script>
+async function loadRestaurants() {
+  const res = await fetch("/restaurants");
+  const data = await res.json();
+ 
+  const div = document.getElementById("list");
+  div.innerHTML = "";
+ 
+  data.forEach(r => {
+    const el = document.createElement("div");
+ 
+    el.innerHTML = `
+<h3>${r.name}</h3>
+<p>📍 ${r.city}</p>
+ 
+      ${r.website ? `<p>🌐 ${r.website}</p>` : ""}
+      ${r.openingHours ? `<p>🕒 ${r.openingHours}</p>` : ""}
+ 
+      <button onclick="deleteRestaurant('${r._id}')">❌ Löschen</button>
+ 
+      <h4>Reviews:</h4>
+      ${(r.reviews || []).map(rv => `
+<p>⭐ ${rv.rating} - ${rv.comment}</p>
+      `).join("")}
+ 
+      <input placeholder="Kommentar" id="c-${r._id}">
+<input type="number" min="1" max="5" id="r-${r._id}">
+<button onclick="addReview('${r._id}')">Bewerten</button>
+ 
+      <hr>
+    `;
+ 
+    div.appendChild(el);
+  });
+}
+ 
+ 
+// ✅ Restaurant hinzufügen
+async function addRestaurant() {
+  const name = document.getElementById("name").value;
+  const city = document.getElementById("city").value;
+  const website = document.getElementById("website").value;
+  const openingHours = document.getElementById("opening").value;
+ 
+  await fetch("/restaurants", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      name,
+      city,
+      website,
+      openingHours
+    })
+  });
+ 
+  loadRestaurants();
+}
+ 
+ 
+// ✅ löschen
+async function deleteRestaurant(id) {
+  await fetch(`/restaurants/${id}`, {
+    method: "DELETE"
+  });
+ 
+  loadRestaurants();
+}
+ 
+ 
+// ✅ review
+async function addReview(id) {
+  const comment = document.getElementById("c-" + id).value;
+  const rating = parseInt(document.getElementById("r-" + id).value);
+ 
+  await fetch(`/restaurants/${id}/review`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ rating, comment })
+  });
+ 
+  loadRestaurants();
+}
+ 
+loadRestaurants();
+</script>
+ 
+</body>
+</html>
